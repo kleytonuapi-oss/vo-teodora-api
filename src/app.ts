@@ -1,10 +1,15 @@
 import cors from 'cors'
 import express, { type ErrorRequestHandler } from 'express'
 import helmet from 'helmet'
+import { ZodError } from 'zod'
 import { env } from './env.js'
+import { authRouter } from './routes/auth.js'
 import { produtosRouter } from './routes/produtos.js'
 
 export const app = express()
+
+// O Render fica à frente da API: usa o IP real do visitante no limite de tentativas.
+app.set('trust proxy', 1)
 
 app.use(helmet())
 app.use(cors({ origin: env.CORS_ORIGINS }))
@@ -13,6 +18,7 @@ app.use(express.json())
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' })
 })
+app.use(authRouter)
 app.use('/produtos', produtosRouter)
 
 app.use((_req, res) => {
@@ -20,6 +26,14 @@ app.use((_req, res) => {
 })
 
 const tratarErro: ErrorRequestHandler = (erro, _req, res, _next) => {
+  if (erro instanceof ZodError) {
+    res.status(400).json({ erro: erro.issues[0]?.message ?? 'Dados inválidos' })
+    return
+  }
+  if (erro.status >= 400 && erro.status < 500) {
+    res.status(erro.status).json({ erro: 'Requisição inválida' })
+    return
+  }
   console.error(erro)
   res.status(500).json({ erro: 'Erro interno do servidor' })
 }

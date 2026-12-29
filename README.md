@@ -12,7 +12,7 @@ Node.js, Express, TypeScript, Prisma e PostgreSQL.
 
 Requisitos: Node.js 22 e Docker.
 
-1. Copie `.env.example` para `.env`.
+1. Copie `.env.example` para `.env` e preencha `JWT_SECRET`, `ARTESAO_EMAIL` e `ARTESAO_SENHA`.
 2. Execute:
 
 ```bash
@@ -31,3 +31,14 @@ A API abre em http://localhost:3333.
 |---|---|---|
 | GET | `/health` | Verifica se a API está no ar |
 | GET | `/produtos` | Lista os produtos do catálogo |
+| POST | `/clientes` | Cadastra o cliente e inicia a sessão |
+| POST | `/login` | Login de cliente ou artesão |
+| GET | `/perfil` | Dados do cliente logado |
+
+As rotas protegidas recebem o cabeçalho `Authorization: Bearer <token>`.
+
+## Testes
+
+```bash
+npm test
+```

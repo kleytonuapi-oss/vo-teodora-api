@@ -1,4 +1,6 @@
+import 'dotenv/config'
 import { PrismaClient } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
@@ -12,6 +14,23 @@ const produtos = [
 try {
   if ((await prisma.produto.count()) === 0) {
     await prisma.produto.createMany({ data: produtos })
+  }
+
+  const { ARTESAO_NOME, ARTESAO_SENHA } = process.env
+  const email = process.env.ARTESAO_EMAIL?.trim().toLowerCase()
+  if (email && ARTESAO_SENHA) {
+    if (ARTESAO_SENHA.length < 8) throw new Error('ARTESAO_SENHA deve ter pelo menos 8 caracteres')
+    await prisma.artesao.upsert({
+      where: { email },
+      update: {},
+      create: {
+        nome: ARTESAO_NOME || 'Artesão',
+        email,
+        senhaHash: await bcrypt.hash(ARTESAO_SENHA, 10),
+      },
+    })
+  } else {
+    console.warn('Artesão não criado: preencha ARTESAO_EMAIL e ARTESAO_SENHA')
   }
 } finally {
   await prisma.$disconnect()
