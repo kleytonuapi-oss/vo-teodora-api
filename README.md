@@ -42,6 +42,9 @@ A API abre em http://localhost:3333.
 | POST | `/produtos` | Cadastra um produto (artesão) |
 | PUT | `/produtos/:id` | Edita produto e estoque (artesão) |
 | DELETE | `/produtos/:id` | Exclui um produto sem pedidos (artesão) |
+| GET | `/bairros` | Lista os bairros atendidos na entrega |
+| POST | `/bairros` | Inclui um bairro atendido (artesão) |
+| DELETE | `/bairros/:id` | Remove um bairro atendido (artesão) |
 | POST | `/pedidos` | Faz um pedido e baixa o estoque (cliente) |
 | GET | `/pedidos` | Histórico de pedidos do cliente |
 | GET | `/painel/pedidos` | Pedidos da loja (artesão) |

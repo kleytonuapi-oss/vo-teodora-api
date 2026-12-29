@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import { ZodError } from 'zod'
 import { env } from './env.js'
 import { authRouter } from './routes/auth.js'
+import { bairrosRouter } from './routes/bairros.js'
 import { painelRouter } from './routes/painel.js'
 import { pedidosRouter } from './routes/pedidos.js'
 import { produtosRouter } from './routes/produtos.js'
@@ -22,6 +23,7 @@ app.get('/health', (_req, res) => {
 })
 app.use(authRouter)
 app.use('/produtos', produtosRouter)
+app.use('/bairros', bairrosRouter)
 app.use('/pedidos', pedidosRouter)
 app.use('/painel', painelRouter)
 

@@ -13,6 +13,7 @@ const pedidoSchema = z.object({
     .trim()
     .min(5, 'Informe o endereço completo')
     .max(255, 'Endereço muito longo'),
+  bairroId: z.number('Escolha o bairro de entrega').int().positive().max(2147483647),
   itens: z
     .array(
       z.object({
@@ -45,7 +46,15 @@ class ErroEstoque extends Error {}
 
 pedidosRouter.post('/', autenticar('CLIENTE'), async (req, res) => {
   const { id: clienteId } = res.locals.sessao as Sessao
-  const { enderecoEntrega, itens } = pedidoSchema.parse(req.body)
+  const { enderecoEntrega, bairroId, itens } = pedidoSchema.parse(req.body)
+  const bairro = await prisma.bairro.findUnique({ where: { id: bairroId } })
+  if (!bairro) {
+    res.status(422).json({
+      erro: 'Ainda não entregamos nesse bairro. Escolha outro ou combine a entrega com o vendedor.',
+    })
+    return
+  }
+
   // A ordem fixa evita que dois pedidos simultâneos travem um ao outro.
   itens.sort((a, b) => a.produtoId - b.produtoId)
 
@@ -75,7 +84,13 @@ pedidosRouter.post('/', autenticar('CLIENTE'), async (req, res) => {
         }
 
         return tx.pedido.create({
-          data: { clienteId, enderecoEntrega, valorTotal, itens: { create: novosItens } },
+          data: {
+            clienteId,
+            enderecoEntrega,
+            bairroEntrega: bairro.nome,
+            valorTotal,
+            itens: { create: novosItens },
+          },
           include: detalhes,
         })
       },

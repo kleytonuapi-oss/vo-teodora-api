@@ -10,7 +10,11 @@ before(async () => {
 })
 after(() => servidor.close())
 
-const pedido = { enderecoEntrega: 'Rua A, 10, Centro', itens: [{ produtoId: 1, quantidade: 1 }] }
+const pedido = {
+  enderecoEntrega: 'Rua A, 10',
+  bairroId: 1,
+  itens: [{ produtoId: 1, quantidade: 1 }],
+}
 
 function enviar(corpo: unknown, perfil?: Perfil) {
   const { port } = servidor.address() as AddressInfo
@@ -38,6 +42,8 @@ test('recusa pedido inválido', async () => {
     { itens: [{ ...item, quantidade: 1.5 }] },
     { itens: [item, item] },
     { enderecoEntrega: ' ' },
+    { bairroId: undefined },
+    { bairroId: 0 },
   ]) {
     const resposta = await enviar({ ...pedido, ...invalido }, 'CLIENTE')
     assert.equal(resposta.status, 400, JSON.stringify(invalido))

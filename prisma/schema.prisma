@@ -54,6 +54,13 @@ model Produto {
   @@map("produtos")
 }
 
+model Bairro {
+  id   Int    @id @default(autoincrement()) @map("id_bairro")
+  nome String @unique @db.VarChar(80)
+
+  @@map("bairros")
+}
+
 model Pedido {
   id              Int          @id @default(autoincrement()) @map("id_pedido")
   clienteId       Int          @map("id_cliente")
@@ -61,6 +68,7 @@ model Pedido {
   status          StatusPedido @default(PENDENTE)
   valorTotal      Decimal      @default(0) @map("valor_total") @db.Decimal(10, 2)
   enderecoEntrega String       @map("endereco_entrega") @db.VarChar(255)
+  bairroEntrega   String?      @map("bairro_entrega") @db.VarChar(80)
   cliente         Cliente      @relation(fields: [clienteId], references: [id])
   itens           ItemPedido[]
 
