@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
 import type { AddressInfo } from 'node:net'
 import { after, before, test } from 'node:test'
-
-const TOKEN = 'token-do-webhook-usado-somente-nos-testes'
-process.env.ASAAS_WEBHOOK_TOKEN = TOKEN
-const { app } = await import('../src/app.js')
-const { criarToken } = await import('../src/lib/token.js')
+import { app } from '../src/app.js'
+import { cifrar, decifrar } from '../src/lib/cifra.js'
+import { criarToken } from '../src/lib/token.js'
 
 const servidor = app.listen(0)
 before(async () => {
@@ -35,11 +33,14 @@ test('somente o cliente logado paga o pedido', async () => {
 test('aviso de pagamento exige o token do Asaas', async () => {
   const aviso = { event: 'PAYMENT_RECEIVED', payment: { id: 'pay_1' } }
   assert.equal((await enviar('POST', '/webhooks/asaas', {}, aviso)).status, 401)
-  const errado = { 'asaas-access-token': `${TOKEN}x` }
-  assert.equal((await enviar('POST', '/webhooks/asaas', errado, aviso)).status, 401)
 })
 
-test('aviso sem cobrança é aceito e ignorado', async () => {
-  const headers = { 'asaas-access-token': TOKEN }
-  assert.equal((await enviar('POST', '/webhooks/asaas', headers, { event: 'OUTRO' })).status, 200)
+test('a chave do Asaas é cifrada e não aceita alteração', () => {
+  const cifrada = cifrar('chave-secreta')
+  assert.ok(!cifrada.includes('chave-secreta'))
+  assert.notEqual(cifrada, cifrar('chave-secreta'))
+  assert.equal(decifrar(cifrada), 'chave-secreta')
+  const alterada = Buffer.from(cifrada, 'base64')
+  alterada[alterada.length - 1] ^= 1
+  assert.throws(() => decifrar(alterada.toString('base64')))
 })

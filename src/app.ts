@@ -5,6 +5,8 @@ import { ZodError } from 'zod'
 import { env } from './env.js'
 import { authRouter } from './routes/auth.js'
 import { bairrosRouter } from './routes/bairros.js'
+import { configuracoesRouter } from './routes/configuracoes.js'
+import { fotosRouter } from './routes/fotos.js'
 import { pagamentosRouter } from './routes/pagamentos.js'
 import { painelRouter } from './routes/painel.js'
 import { pedidosRouter } from './routes/pedidos.js'
@@ -26,6 +28,8 @@ app.use(authRouter)
 app.use(pagamentosRouter)
 app.use('/produtos', produtosRouter)
 app.use('/bairros', bairrosRouter)
+app.use('/fotos', fotosRouter)
+app.use('/configuracoes', configuracoesRouter)
 app.use('/pedidos', pedidosRouter)
 app.use('/painel', painelRouter)
 

@@ -1,6 +1,7 @@
 import { Categoria, Prisma } from '@prisma/client'
 import { Router } from 'express'
 import { z } from 'zod'
+import { apagarFoto, fotoUrlSchema } from '../lib/fotos.js'
 import { autenticar } from '../middlewares/autenticar.js'
 import { prisma } from '../prisma.js'
 
@@ -26,10 +27,7 @@ const produtoSchema = z.object({
     .int('O estoque deve ser um número inteiro')
     .min(0, 'O estoque não pode ser negativo')
     .max(1000000, 'Estoque muito alto'),
-  fotoUrl: z
-    .url({ protocol: /^https$/, error: 'O link da foto deve começar com https://' })
-    .max(255, 'Link da foto muito longo')
-    .nullable(),
+  fotoUrl: fotoUrlSchema,
 })
 
 function naoEncontrado(erro: unknown) {
@@ -49,7 +47,10 @@ produtosRouter.put('/:id', autenticar('ARTESAO'), async (req, res) => {
   const id = idSchema.parse(req.params.id)
   const data = produtoSchema.parse(req.body)
   try {
-    res.json(await prisma.produto.update({ where: { id }, data }))
+    const anterior = await prisma.produto.findUnique({ where: { id } })
+    const produto = await prisma.produto.update({ where: { id }, data })
+    await apagarFoto(anterior?.fotoUrl, produto.fotoUrl)
+    res.json(produto)
   } catch (erro) {
     if (!naoEncontrado(erro)) throw erro
     res.status(404).json({ erro: 'Produto não encontrado' })
@@ -66,7 +67,8 @@ produtosRouter.delete('/:id', autenticar('ARTESAO'), async (req, res) => {
   }
 
   try {
-    await prisma.produto.delete({ where: { id } })
+    const { fotoUrl } = await prisma.produto.delete({ where: { id } })
+    await apagarFoto(fotoUrl)
     res.status(204).end()
   } catch (erro) {
     if (!naoEncontrado(erro)) throw erro

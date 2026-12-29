@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 import { Router } from 'express'
+import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
+import type { Sessao } from '../lib/token.js'
 import { autenticar } from '../middlewares/autenticar.js'
 import { prisma } from '../prisma.js'
 
@@ -11,6 +14,60 @@ painelRouter.use(autenticar('ARTESAO'))
 const idSchema = z.coerce.number('Pedido inválido').int().positive().max(2147483647)
 const situacaoSchema = z.object({
   status: z.enum(['PENDENTE', 'EM_PRODUCAO', 'ENTREGUE'], 'Situação inválida'),
+})
+
+const acessoSchema = z.object({
+  senhaAtual: z.string('Informe a senha atual').min(1, 'Informe a senha atual'),
+  email: z
+    .string('Informe o e-mail')
+    .trim()
+    .toLowerCase()
+    .max(150, 'E-mail muito longo')
+    .pipe(z.email('E-mail inválido')),
+  // Vazia mantém a senha atual. O bcrypt considera somente os primeiros 72 bytes.
+  novaSenha: z
+    .string()
+    .refine((valor) => !valor || valor.length >= 8, 'A senha deve ter pelo menos 8 caracteres')
+    .refine((valor) => Buffer.byteLength(valor) <= 72, 'Senha muito longa')
+    .default(''),
+})
+
+const limiteDeTentativas = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { erro: 'Muitas tentativas. Aguarde alguns minutos.' },
+})
+
+painelRouter.get('/acesso', async (_req, res) => {
+  const { id } = res.locals.sessao as Sessao
+  res.json(
+    await prisma.artesao.findUniqueOrThrow({ where: { id }, select: { email: true } }),
+  )
+})
+
+painelRouter.put('/acesso', limiteDeTentativas, async (req, res) => {
+  const { id } = res.locals.sessao as Sessao
+  const { senhaAtual, email, novaSenha } = acessoSchema.parse(req.body)
+  const artesao = await prisma.artesao.findUniqueOrThrow({ where: { id } })
+
+  if (!(await bcrypt.compare(senhaAtual, artesao.senhaHash))) {
+    res.status(400).json({ erro: 'A senha atual está incorreta' })
+    return
+  }
+  const emUso =
+    (await prisma.cliente.findUnique({ where: { email } })) ??
+    (await prisma.artesao.findFirst({ where: { email, id: { not: id } } }))
+  if (emUso) {
+    res.status(409).json({ erro: 'Este e-mail já está em uso' })
+    return
+  }
+  await prisma.artesao.update({
+    where: { id },
+    data: { email, ...(novaSenha && { senhaHash: await bcrypt.hash(novaSenha, 10) }) },
+  })
+  res.json({ email })
 })
 
 painelRouter.get('/pedidos', async (_req, res) => {

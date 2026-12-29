@@ -55,6 +55,30 @@ model Produto {
   @@map("produtos")
 }
 
+// Uma única linha, com os dados da loja que o artesão edita.
+model Configuracao {
+  id                Int     @id @default(1) @map("id_configuracao")
+  whatsapp          String? @db.VarChar(11)
+  instagram         String? @db.VarChar(30)
+  email             String? @db.VarChar(150)
+  logoUrl           String? @map("logo_url") @db.VarChar(255)
+  cobrarTaxaPix     Boolean @default(false) @map("cobrar_taxa_pix")
+  taxaPix           Decimal @default(0) @map("taxa_pix") @db.Decimal(10, 2)
+  asaasChave        String? @map("asaas_chave")
+  asaasWebhookId    String? @map("asaas_webhook_id") @db.VarChar(50)
+  asaasWebhookToken String? @map("asaas_webhook_token") @db.VarChar(64)
+
+  @@map("configuracoes")
+}
+
+model Foto {
+  id    Int    @id @default(autoincrement()) @map("id_foto")
+  tipo  String @db.VarChar(20)
+  dados Bytes
+
+  @@map("fotos")
+}
+
 model Bairro {
   id   Int    @id @default(autoincrement()) @map("id_bairro")
   nome String @unique @db.VarChar(80)
@@ -68,6 +92,7 @@ model Pedido {
   dataPedido      DateTime     @default(now()) @map("data_pedido")
   status          StatusPedido @default(PENDENTE)
   valorTotal      Decimal      @default(0) @map("valor_total") @db.Decimal(10, 2)
+  taxaPix         Decimal      @default(0) @map("taxa_pix") @db.Decimal(10, 2)
   enderecoEntrega String       @map("endereco_entrega") @db.VarChar(255)
   bairroEntrega   String?      @map("bairro_entrega") @db.VarChar(80)
   cobrancaId      String?      @unique @map("id_cobranca") @db.VarChar(50)

@@ -45,6 +45,12 @@ A API abre em http://localhost:3333.
 | GET | `/bairros` | Lista os bairros atendidos na entrega |
 | POST | `/bairros` | Inclui um bairro atendido (artesão) |
 | DELETE | `/bairros/:id` | Remove um bairro atendido (artesão) |
+| POST | `/fotos` | Envia uma foto (artesão) |
+| GET | `/fotos/:id` | Mostra uma foto enviada |
+| GET | `/configuracoes` | Contatos e logo da loja |
+| PUT | `/configuracoes` | Altera os contatos e a logo (artesão) |
+| GET, PUT, DELETE | `/configuracoes/pix` | Consulta, liga e desliga o Pix (artesão) |
+| PUT | `/configuracoes/taxa` | Define se o cliente paga a taxa do Pix (artesão) |
 | POST | `/pedidos` | Faz um pedido e baixa o estoque (cliente) |
 | GET | `/pedidos` | Histórico de pedidos do cliente |
 | POST | `/pedidos/:id/pagamento` | Gera o Pix do pedido (cliente) |
@@ -53,17 +59,13 @@ A API abre em http://localhost:3333.
 | GET | `/painel/pedidos` | Pedidos da loja (artesão) |
 | PATCH | `/painel/pedidos/:id` | Altera a situação do pedido (artesão) |
 | GET | `/painel/relatorio` | Relatório de vendas (artesão) |
+| GET, PUT | `/painel/acesso` | E-mail e senha do artesão |
 
 As rotas protegidas recebem o cabeçalho `Authorization: Bearer <token>`.
 
 ## Pagamento por Pix
 
-Usa o ambiente de testes do Asaas, sem dinheiro real. Sem as variáveis abaixo, a loja funciona sem o Pix.
-
-- `ASAAS_API_KEY`: chave de API da conta criada em https://sandbox.asaas.com
-- `ASAAS_WEBHOOK_TOKEN`: token do webhook, com 32 caracteres ou mais
-
-No Asaas, o webhook deve apontar para `https://vo-teodora-api.onrender.com/webhooks/asaas`, com o mesmo token e os eventos de cobrança.
+Usa o ambiente de testes do Asaas, sem dinheiro real. O artesão liga o Pix em Configurações, no painel, com a chave de API da conta criada em https://sandbox.asaas.com. A chave é guardada cifrada, e o webhook que confirma os pagamentos é criado automaticamente. Sem a chave, a loja funciona sem o Pix.
 
 ## Testes
 

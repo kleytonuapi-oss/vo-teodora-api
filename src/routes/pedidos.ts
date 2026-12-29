@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { Router } from 'express'
 import { z } from 'zod'
-import { pixAtivo } from '../lib/asaas.js'
+import { obterChave, taxaDoCliente } from '../lib/asaas.js'
 import type { Sessao } from '../lib/token.js'
 import { autenticar } from '../middlewares/autenticar.js'
 import { prisma } from '../prisma.js'
@@ -46,7 +46,7 @@ const detalhes = {
 // O cliente não precisa do código interno da cobrança.
 const omit = { cobrancaId: true } satisfies Prisma.PedidoOmit
 
-function comPagamento<T extends { pagoEm: Date | null }>(pedido: T) {
+function comPagamento<T extends { pagoEm: Date | null }>(pedido: T, pixAtivo: boolean) {
   return { ...pedido, podePagar: pixAtivo && !pedido.pagoEm }
 }
 
@@ -62,6 +62,8 @@ pedidosRouter.post('/', autenticar('CLIENTE'), async (req, res) => {
     })
     return
   }
+
+  const taxaPix = await taxaDoCliente()
 
   // A ordem fixa evita que dois pedidos simultâneos travem um ao outro.
   itens.sort((a, b) => a.produtoId - b.produtoId)
@@ -97,6 +99,7 @@ pedidosRouter.post('/', autenticar('CLIENTE'), async (req, res) => {
             enderecoEntrega,
             bairroEntrega: bairro.nome,
             valorTotal,
+            taxaPix,
             itens: { create: novosItens },
           },
           include: detalhes,
@@ -105,7 +108,7 @@ pedidosRouter.post('/', autenticar('CLIENTE'), async (req, res) => {
       },
       { timeout: 15000 },
     )
-    res.status(201).json(comPagamento(pedido))
+    res.status(201).json(comPagamento(pedido, (await obterChave()) !== null))
   } catch (erro) {
     if (!(erro instanceof ErroEstoque)) throw erro
     res.status(409).json({ erro: erro.message })
@@ -120,5 +123,6 @@ pedidosRouter.get('/', autenticar('CLIENTE'), async (_req, res) => {
     include: detalhes,
     omit,
   })
-  res.json(pedidos.map(comPagamento))
+  const pixAtivo = (await obterChave()) !== null
+  res.json(pedidos.map((pedido) => comPagamento(pedido, pixAtivo)))
 })
