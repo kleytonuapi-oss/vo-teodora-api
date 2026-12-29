@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
+import { fimDoDia, hoje, inicioDoDia } from '../lib/datas.js'
 import type { Sessao } from '../lib/token.js'
 import { autenticar } from '../middlewares/autenticar.js'
 import { prisma } from '../prisma.js'
@@ -15,6 +16,11 @@ const idSchema = z.coerce.number('Pedido inválido').int().positive().max(214748
 const situacaoSchema = z.object({
   status: z.enum(['PENDENTE', 'EM_PRODUCAO', 'ENTREGUE'], 'Situação inválida'),
 })
+
+const dataSchema = z.iso.date('Data inválida').optional()
+const periodoSchema = z
+  .object({ de: dataSchema, ate: dataSchema })
+  .refine(({ de, ate }) => !de || !ate || de <= ate, 'A data inicial deve vir antes da final')
 
 const acessoSchema = z.object({
   senhaAtual: z.string('Informe a senha atual').min(1, 'Informe a senha atual'),
@@ -70,26 +76,49 @@ painelRouter.put('/acesso', limiteDeTentativas, async (req, res) => {
   res.json({ email })
 })
 
-painelRouter.get('/pedidos', async (_req, res) => {
-  res.json(
-    await prisma.pedido.findMany({
-      orderBy: { id: 'desc' },
-      take: 200,
-      omit: { cobrancaId: true },
-      include: {
-        cliente: { select: { nome: true, telefone: true } },
-        itens: {
-          orderBy: { id: 'asc' },
-          select: {
-            id: true,
-            quantidade: true,
-            precoUnitario: true,
-            produto: { select: { nome: true } },
-          },
-        },
+painelRouter.get('/resumo', async (_req, res) => {
+  const dia = hoje()
+  const { estoqueMinimo } = await prisma.configuracao.findUniqueOrThrow({ where: { id: 1 } })
+  const [pedidosHoje, emProducao, estoqueBaixo] = await Promise.all([
+    prisma.pedido.count({ where: { dataPedido: { gte: inicioDoDia(dia), lt: fimDoDia(dia) } } }),
+    prisma.pedido.count({ where: { status: 'EM_PRODUCAO' } }),
+    prisma.produto.count({ where: { qtdEstoque: { lte: estoqueMinimo } } }),
+  ])
+  res.json({ pedidosHoje, emProducao, estoqueBaixo, estoqueMinimo })
+})
+
+const dadosDoPedido = {
+  omit: { cobrancaId: true },
+  include: {
+    cliente: { select: { nome: true, telefone: true } },
+    itens: {
+      orderBy: { id: 'asc' },
+      select: {
+        id: true,
+        quantidade: true,
+        precoUnitario: true,
+        produto: { select: { nome: true } },
       },
+    },
+  },
+} satisfies Prisma.PedidoDefaultArgs
+
+// Primeiro os pedidos em aberto, por ordem de chegada; depois as últimas entregas.
+painelRouter.get('/pedidos', async (_req, res) => {
+  const [abertos, entregues] = await Promise.all([
+    prisma.pedido.findMany({
+      ...dadosDoPedido,
+      where: { status: { not: 'ENTREGUE' } },
+      orderBy: [{ status: 'asc' }, { id: 'asc' }],
     }),
-  )
+    prisma.pedido.findMany({
+      ...dadosDoPedido,
+      where: { status: 'ENTREGUE' },
+      orderBy: { id: 'desc' },
+      take: 100,
+    }),
+  ])
+  res.json([...abertos, ...entregues])
 })
 
 painelRouter.patch('/pedidos/:id', async (req, res) => {
@@ -109,13 +138,21 @@ painelRouter.patch('/pedidos/:id', async (req, res) => {
   }
 })
 
-painelRouter.get('/relatorio', async (_req, res) => {
+painelRouter.get('/relatorio', async (req, res) => {
+  const { de, ate } = periodoSchema.parse(req.query)
+  const noPeriodo = {
+    dataPedido: { ...(de && { gte: inicioDoDia(de) }), ...(ate && { lt: fimDoDia(ate) }) },
+  }
   const [totais, pagos, situacoes, vendidos] = await Promise.all([
-    prisma.pedido.aggregate({ _count: true, _sum: { valorTotal: true } }),
-    prisma.pedido.aggregate({ where: { pagoEm: { not: null } }, _sum: { valorTotal: true } }),
-    prisma.pedido.groupBy({ by: ['status'], _count: true }),
+    prisma.pedido.aggregate({ where: noPeriodo, _count: true, _sum: { valorTotal: true } }),
+    prisma.pedido.aggregate({
+      where: { ...noPeriodo, pagoEm: { not: null } },
+      _sum: { valorTotal: true },
+    }),
+    prisma.pedido.groupBy({ by: ['status'], where: noPeriodo, _count: true }),
     prisma.itemPedido.groupBy({
       by: ['produtoId'],
+      where: { pedido: noPeriodo },
       _sum: { quantidade: true },
       orderBy: { _sum: { quantidade: 'desc' } },
       take: 5,

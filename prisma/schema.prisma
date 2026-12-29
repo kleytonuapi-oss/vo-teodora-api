@@ -64,6 +64,7 @@ model Configuracao {
   logoUrl           String? @map("logo_url") @db.VarChar(255)
   cobrarTaxaPix     Boolean @default(false) @map("cobrar_taxa_pix")
   taxaPix           Decimal @default(0) @map("taxa_pix") @db.Decimal(10, 2)
+  estoqueMinimo     Int     @default(5) @map("estoque_minimo")
   asaasChave        String? @map("asaas_chave")
   asaasWebhookId    String? @map("asaas_webhook_id") @db.VarChar(50)
   asaasWebhookToken String? @map("asaas_webhook_token") @db.VarChar(64)

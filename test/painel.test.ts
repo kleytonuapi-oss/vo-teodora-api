@@ -26,6 +26,7 @@ test('somente o artesão acessa pedidos e relatório da loja', async () => {
     ['GET', '/pedidos'],
     ['PATCH', '/pedidos/1'],
     ['GET', '/relatorio'],
+    ['GET', '/resumo'],
   ]) {
     assert.equal((await chamar(metodo, rota)).status, 401)
     assert.equal((await chamar(metodo, rota, 'CLIENTE')).status, 403)
@@ -39,4 +40,10 @@ test('recusa situação ou pedido inválido', async () => {
     (await chamar('PATCH', '/pedidos/abc', 'ARTESAO', { status: 'ENTREGUE' })).status,
     400,
   )
+})
+
+test('recusa período inválido no relatório', async () => {
+  for (const periodo of ['de=29/12/2026', 'ate=2026-02-30', 'de=2026-12-30&ate=2026-12-29']) {
+    assert.equal((await chamar('GET', `/relatorio?${periodo}`, 'ARTESAO')).status, 400, periodo)
+  }
 })

@@ -30,6 +30,7 @@ test('somente o artesão envia fotos e altera configurações', async () => {
     ['PUT', '/configuracoes/pix'],
     ['DELETE', '/configuracoes/pix'],
     ['PUT', '/configuracoes/taxa'],
+    ['PUT', '/configuracoes/estoque'],
     ['GET', '/painel/acesso'],
     ['PUT', '/painel/acesso'],
   ]) {
@@ -65,6 +66,10 @@ test('recusa configurações inválidas', async () => {
   ]) {
     const resposta = await enviar('PUT', '/configuracoes/taxa', 'ARTESAO', taxa)
     assert.equal(resposta.status, 400, JSON.stringify(taxa))
+  }
+  for (const estoqueMinimo of [-1, 1.5, '5', undefined]) {
+    const resposta = await enviar('PUT', '/configuracoes/estoque', 'ARTESAO', { estoqueMinimo })
+    assert.equal(resposta.status, 400, String(estoqueMinimo))
   }
   const acesso = { senhaAtual: 'x', email: 'loja@exemplo.com', novaSenha: 'curta' }
   assert.equal((await enviar('PUT', '/painel/acesso', 'ARTESAO', acesso)).status, 400)

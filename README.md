@@ -51,6 +51,7 @@ A API abre em http://localhost:3333.
 | PUT | `/configuracoes` | Altera os contatos e a logo (artesão) |
 | GET, PUT, DELETE | `/configuracoes/pix` | Consulta, liga e desliga o Pix (artesão) |
 | PUT | `/configuracoes/taxa` | Define se o cliente paga a taxa do Pix (artesão) |
+| PUT | `/configuracoes/estoque` | Define a quantidade do aviso de estoque baixo (artesão) |
 | POST | `/pedidos` | Faz um pedido e baixa o estoque (cliente) |
 | GET | `/pedidos` | Histórico de pedidos do cliente |
 | POST | `/pedidos/:id/pagamento` | Gera o Pix do pedido (cliente) |
@@ -58,7 +59,8 @@ A API abre em http://localhost:3333.
 | POST | `/webhooks/asaas` | Recebe a confirmação de pagamento do Asaas |
 | GET | `/painel/pedidos` | Pedidos da loja (artesão) |
 | PATCH | `/painel/pedidos/:id` | Altera a situação do pedido (artesão) |
-| GET | `/painel/relatorio` | Relatório de vendas (artesão) |
+| GET | `/painel/resumo` | Pedidos de hoje, em produção e estoque baixo (artesão) |
+| GET | `/painel/relatorio?de=&ate=` | Relatório de vendas, total ou por período (artesão) |
 | GET, PUT | `/painel/acesso` | E-mail e senha do artesão |
 
 As rotas protegidas recebem o cabeçalho `Authorization: Bearer <token>`.

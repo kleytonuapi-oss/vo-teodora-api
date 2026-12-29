@@ -62,6 +62,14 @@ const taxaSchema = z
   })
   .refine((dados) => !dados.cobrarTaxaPix || dados.taxaPix > 0, 'Informe o valor da taxa')
 
+const estoqueSchema = z.object({
+  estoqueMinimo: z
+    .number('Informe a quantidade')
+    .int('Use um número inteiro')
+    .min(0, 'A quantidade não pode ser negativa')
+    .max(9999, 'A quantidade pode ser de no máximo 9999'),
+})
+
 configuracoesRouter.get('/', async (_req, res) => {
   const loja = await prisma.configuracao.findUniqueOrThrow({ where: { id: 1 }, select: publicos })
   res.json({ ...loja, taxaPix: await taxaDoCliente() })
@@ -86,6 +94,12 @@ configuracoesRouter.get('/pix', autenticar('ARTESAO'), async (_req, res) => {
 configuracoesRouter.put('/taxa', autenticar('ARTESAO'), async (req, res) => {
   const data = taxaSchema.parse(req.body)
   const select = { cobrarTaxaPix: true, taxaPix: true }
+  res.json(await prisma.configuracao.update({ where: { id: 1 }, data, select }))
+})
+
+configuracoesRouter.put('/estoque', autenticar('ARTESAO'), async (req, res) => {
+  const data = estoqueSchema.parse(req.body)
+  const select = { estoqueMinimo: true }
   res.json(await prisma.configuracao.update({ where: { id: 1 }, data, select }))
 })
 
