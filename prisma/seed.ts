@@ -1,14 +1,14 @@
 import 'dotenv/config'
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient, type Prisma } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
 // Dados fictícios: substituir pelos produtos reais da loja.
-const produtos = [
-  { nome: 'Doce de caju', descricao: 'Doce de caju artesanal em calda.', preco: '18.00', qtdEstoque: 20 },
-  { nome: 'Castanha de caju torrada', descricao: 'Castanha torrada artesanalmente.', preco: '25.00', qtdEstoque: 15 },
-  { nome: 'Cajuína', descricao: 'Bebida tradicional feita de caju.', preco: '12.00', qtdEstoque: 0 },
+const produtos: Prisma.ProdutoCreateManyInput[] = [
+  { nome: 'Doce de caju', descricao: 'Doce de caju artesanal em calda.', categoria: 'DOCES', preco: '18.00', qtdEstoque: 20 },
+  { nome: 'Castanha de caju torrada', descricao: 'Castanha torrada artesanalmente.', categoria: 'CASTANHAS', preco: '25.00', qtdEstoque: 15 },
+  { nome: 'Cajuína', descricao: 'Bebida tradicional feita de caju.', categoria: 'BEBIDAS', preco: '12.00', qtdEstoque: 0 },
 ]
 
 try {

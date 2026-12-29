@@ -13,6 +13,12 @@ enum StatusPedido {
   ENTREGUE
 }
 
+enum Categoria {
+  DOCES
+  CASTANHAS
+  BEBIDAS
+}
+
 model Cliente {
   id        Int      @id @default(autoincrement()) @map("id_cliente")
   nome      String   @db.VarChar(100)
@@ -39,6 +45,7 @@ model Produto {
   id         Int          @id @default(autoincrement()) @map("id_produto")
   nome       String       @db.VarChar(100)
   descricao  String
+  categoria  Categoria
   preco      Decimal      @db.Decimal(10, 2)
   qtdEstoque Int          @default(0) @map("qtd_estoque")
   fotoUrl    String?      @map("foto_url") @db.VarChar(255)

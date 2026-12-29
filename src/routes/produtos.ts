@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client'
+import { Categoria, Prisma } from '@prisma/client'
 import { Router } from 'express'
 import { z } from 'zod'
 import { autenticar } from '../middlewares/autenticar.js'
@@ -15,6 +15,7 @@ const produtoSchema = z.object({
     .trim()
     .min(1, 'Informe a descrição')
     .max(1000, 'Descrição muito longa'),
+  categoria: z.enum(Categoria, 'Escolha a categoria'),
   preco: z
     .number('Informe o preço')
     .positive('O preço deve ser maior que zero')

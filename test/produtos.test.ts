@@ -10,7 +10,14 @@ before(async () => {
 })
 after(() => servidor.close())
 
-const produto = { nome: 'Doce', descricao: 'Doce de caju', preco: 10.5, qtdEstoque: 3, fotoUrl: null }
+const produto = {
+  nome: 'Doce',
+  descricao: 'Doce de caju',
+  categoria: 'DOCES',
+  preco: 10.5,
+  qtdEstoque: 3,
+  fotoUrl: null,
+}
 
 function enviar(metodo: string, rota: string, perfil?: Perfil, corpo: unknown = produto) {
   const { port } = servidor.address() as AddressInfo
@@ -34,6 +41,8 @@ test('recusa produto com dados inválidos', async () => {
   for (const invalido of [
     { nome: ' ' },
     { descricao: '' },
+    { categoria: undefined },
+    { categoria: 'OUTRA' },
     { preco: 0 },
     { preco: 1.999 },
     { preco: undefined },
