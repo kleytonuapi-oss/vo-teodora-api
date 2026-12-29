@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import { ZodError } from 'zod'
 import { env } from './env.js'
 import { authRouter } from './routes/auth.js'
+import { pedidosRouter } from './routes/pedidos.js'
 import { produtosRouter } from './routes/produtos.js'
 
 export const app = express()
@@ -20,6 +21,7 @@ app.get('/health', (_req, res) => {
 })
 app.use(authRouter)
 app.use('/produtos', produtosRouter)
+app.use('/pedidos', pedidosRouter)
 
 app.use((_req, res) => {
   res.status(404).json({ erro: 'Rota não encontrada' })

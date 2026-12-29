@@ -1,0 +1,100 @@
+import { Prisma } from '@prisma/client'
+import { Router } from 'express'
+import { z } from 'zod'
+import type { Sessao } from '../lib/token.js'
+import { autenticar } from '../middlewares/autenticar.js'
+import { prisma } from '../prisma.js'
+
+export const pedidosRouter = Router()
+
+const pedidoSchema = z.object({
+  enderecoEntrega: z
+    .string('Informe o endereço de entrega')
+    .trim()
+    .min(5, 'Informe o endereço completo')
+    .max(255, 'Endereço muito longo'),
+  itens: z
+    .array(
+      z.object({
+        produtoId: z.number('Produto inválido').int().positive().max(2147483647),
+        quantidade: z.number('Quantidade inválida').int().min(1, 'Quantidade inválida').max(1000),
+      }),
+      'O carrinho está vazio',
+    )
+    .min(1, 'O carrinho está vazio')
+    .max(50, 'Muitos produtos no carrinho')
+    .refine(
+      (itens) => new Set(itens.map((item) => item.produtoId)).size === itens.length,
+      'Há produtos repetidos no carrinho',
+    ),
+})
+
+const detalhes = {
+  itens: {
+    orderBy: { id: 'asc' },
+    select: {
+      id: true,
+      quantidade: true,
+      precoUnitario: true,
+      produto: { select: { nome: true } },
+    },
+  },
+} satisfies Prisma.PedidoInclude
+
+class ErroEstoque extends Error {}
+
+pedidosRouter.post('/', autenticar('CLIENTE'), async (req, res) => {
+  const { id: clienteId } = res.locals.sessao as Sessao
+  const { enderecoEntrega, itens } = pedidoSchema.parse(req.body)
+  // A ordem fixa evita que dois pedidos simultâneos travem um ao outro.
+  itens.sort((a, b) => a.produtoId - b.produtoId)
+
+  try {
+    const pedido = await prisma.$transaction(
+      async (tx) => {
+        let valorTotal = new Prisma.Decimal(0)
+        const novosItens = []
+
+        for (const { produtoId, quantidade } of itens) {
+          // Só baixa o estoque se ainda houver quantidade suficiente.
+          const { count } = await tx.produto.updateMany({
+            where: { id: produtoId, qtdEstoque: { gte: quantidade } },
+            data: { qtdEstoque: { decrement: quantidade } },
+          })
+          const produto = await tx.produto.findUnique({ where: { id: produtoId } })
+          if (!produto) throw new ErroEstoque('Um dos produtos não está mais disponível')
+          if (count === 0) {
+            throw new ErroEstoque(
+              produto.qtdEstoque === 0
+                ? `${produto.nome} está esgotado`
+                : `${produto.nome}: a quantidade máxima disponível é ${produto.qtdEstoque}`,
+            )
+          }
+          valorTotal = valorTotal.add(produto.preco.mul(quantidade))
+          novosItens.push({ produtoId, quantidade, precoUnitario: produto.preco })
+        }
+
+        return tx.pedido.create({
+          data: { clienteId, enderecoEntrega, valorTotal, itens: { create: novosItens } },
+          include: detalhes,
+        })
+      },
+      { timeout: 15000 },
+    )
+    res.status(201).json(pedido)
+  } catch (erro) {
+    if (!(erro instanceof ErroEstoque)) throw erro
+    res.status(409).json({ erro: erro.message })
+  }
+})
+
+pedidosRouter.get('/', autenticar('CLIENTE'), async (_req, res) => {
+  const { id: clienteId } = res.locals.sessao as Sessao
+  res.json(
+    await prisma.pedido.findMany({
+      where: { clienteId },
+      orderBy: { id: 'desc' },
+      include: detalhes,
+    }),
+  )
+})
