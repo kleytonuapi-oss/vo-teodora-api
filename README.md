@@ -44,6 +44,9 @@ A API abre em http://localhost:3333.
 | DELETE | `/produtos/:id` | Exclui um produto sem pedidos (artesão) |
 | POST | `/pedidos` | Faz um pedido e baixa o estoque (cliente) |
 | GET | `/pedidos` | Histórico de pedidos do cliente |
+| GET | `/painel/pedidos` | Pedidos da loja (artesão) |
+| PATCH | `/painel/pedidos/:id` | Altera a situação do pedido (artesão) |
+| GET | `/painel/relatorio` | Relatório de vendas (artesão) |
 
 As rotas protegidas recebem o cabeçalho `Authorization: Bearer <token>`.
 
