@@ -47,11 +47,23 @@ A API abre em http://localhost:3333.
 | DELETE | `/bairros/:id` | Remove um bairro atendido (artesão) |
 | POST | `/pedidos` | Faz um pedido e baixa o estoque (cliente) |
 | GET | `/pedidos` | Histórico de pedidos do cliente |
+| POST | `/pedidos/:id/pagamento` | Gera o Pix do pedido (cliente) |
+| GET | `/pedidos/:id/pagamento` | Informa se o pedido foi pago (cliente) |
+| POST | `/webhooks/asaas` | Recebe a confirmação de pagamento do Asaas |
 | GET | `/painel/pedidos` | Pedidos da loja (artesão) |
 | PATCH | `/painel/pedidos/:id` | Altera a situação do pedido (artesão) |
 | GET | `/painel/relatorio` | Relatório de vendas (artesão) |
 
 As rotas protegidas recebem o cabeçalho `Authorization: Bearer <token>`.
+
+## Pagamento por Pix
+
+Usa o ambiente de testes do Asaas, sem dinheiro real. Sem as variáveis abaixo, a loja funciona sem o Pix.
+
+- `ASAAS_API_KEY`: chave de API da conta criada em https://sandbox.asaas.com
+- `ASAAS_WEBHOOK_TOKEN`: token do webhook, com 32 caracteres ou mais
+
+No Asaas, o webhook deve apontar para `https://vo-teodora-api.onrender.com/webhooks/asaas`, com o mesmo token e os eventos de cobrança.
 
 ## Testes
 

@@ -18,6 +18,7 @@ painelRouter.get('/pedidos', async (_req, res) => {
     await prisma.pedido.findMany({
       orderBy: { id: 'desc' },
       take: 200,
+      omit: { cobrancaId: true },
       include: {
         cliente: { select: { nome: true, telefone: true } },
         itens: {
@@ -52,8 +53,9 @@ painelRouter.patch('/pedidos/:id', async (req, res) => {
 })
 
 painelRouter.get('/relatorio', async (_req, res) => {
-  const [totais, situacoes, vendidos] = await Promise.all([
+  const [totais, pagos, situacoes, vendidos] = await Promise.all([
     prisma.pedido.aggregate({ _count: true, _sum: { valorTotal: true } }),
+    prisma.pedido.aggregate({ where: { pagoEm: { not: null } }, _sum: { valorTotal: true } }),
     prisma.pedido.groupBy({ by: ['status'], _count: true }),
     prisma.itemPedido.groupBy({
       by: ['produtoId'],
@@ -70,6 +72,7 @@ painelRouter.get('/relatorio', async (_req, res) => {
 
   res.json({
     totalVendido: totais._sum.valorTotal ?? '0',
+    totalPago: pagos._sum.valorTotal ?? '0',
     pedidos: totais._count,
     porSituacao: {
       PENDENTE: contar('PENDENTE'),

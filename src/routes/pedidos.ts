@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { Router } from 'express'
 import { z } from 'zod'
+import { pixAtivo } from '../lib/asaas.js'
 import type { Sessao } from '../lib/token.js'
 import { autenticar } from '../middlewares/autenticar.js'
 import { prisma } from '../prisma.js'
@@ -41,6 +42,13 @@ const detalhes = {
     },
   },
 } satisfies Prisma.PedidoInclude
+
+// O cliente não precisa do código interno da cobrança.
+const omit = { cobrancaId: true } satisfies Prisma.PedidoOmit
+
+function comPagamento<T extends { pagoEm: Date | null }>(pedido: T) {
+  return { ...pedido, podePagar: pixAtivo && !pedido.pagoEm }
+}
 
 class ErroEstoque extends Error {}
 
@@ -92,11 +100,12 @@ pedidosRouter.post('/', autenticar('CLIENTE'), async (req, res) => {
             itens: { create: novosItens },
           },
           include: detalhes,
+          omit,
         })
       },
       { timeout: 15000 },
     )
-    res.status(201).json(pedido)
+    res.status(201).json(comPagamento(pedido))
   } catch (erro) {
     if (!(erro instanceof ErroEstoque)) throw erro
     res.status(409).json({ erro: erro.message })
@@ -105,11 +114,11 @@ pedidosRouter.post('/', autenticar('CLIENTE'), async (req, res) => {
 
 pedidosRouter.get('/', autenticar('CLIENTE'), async (_req, res) => {
   const { id: clienteId } = res.locals.sessao as Sessao
-  res.json(
-    await prisma.pedido.findMany({
-      where: { clienteId },
-      orderBy: { id: 'desc' },
-      include: detalhes,
-    }),
-  )
+  const pedidos = await prisma.pedido.findMany({
+    where: { clienteId },
+    orderBy: { id: 'desc' },
+    include: detalhes,
+    omit,
+  })
+  res.json(pedidos.map(comPagamento))
 })

@@ -27,6 +27,7 @@ model Cliente {
   senhaHash String   @map("senha_hash")
   telefone  String   @db.VarChar(20)
   endereco  String   @db.VarChar(255)
+  asaasId   String?  @map("id_asaas") @db.VarChar(50)
   pedidos   Pedido[]
 
   @@map("clientes")
@@ -69,6 +70,8 @@ model Pedido {
   valorTotal      Decimal      @default(0) @map("valor_total") @db.Decimal(10, 2)
   enderecoEntrega String       @map("endereco_entrega") @db.VarChar(255)
   bairroEntrega   String?      @map("bairro_entrega") @db.VarChar(80)
+  cobrancaId      String?      @unique @map("id_cobranca") @db.VarChar(50)
+  pagoEm          DateTime?    @map("pago_em")
   cliente         Cliente      @relation(fields: [clienteId], references: [id])
   itens           ItemPedido[]
 
